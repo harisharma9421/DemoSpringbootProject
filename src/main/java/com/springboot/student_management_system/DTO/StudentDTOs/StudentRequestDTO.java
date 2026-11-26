@@ -1,10 +1,10 @@
-package com.springboot.student_management_system.DTO;
+package com.springboot.student_management_system.DTO.StudentDTOs;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import com.springboot.student_management_system.DTO.AddressDTOs.AddressRequestDTO;
+import jakarta.validation.constraints.*;
 import lombok.Data;
+
+import java.util.List;
 
 @Data
 public class StudentRequestDTO {
@@ -31,4 +31,8 @@ public class StudentRequestDTO {
     )
 
     private String password;
+    private AddressRequestDTO address;
+    @NotNull(message = "Department Id is mandatory!")
+    private Long DepartmentId;
+    private List<@NotNull(message = "Course Id cannot be null") Long> courseId;
 }
