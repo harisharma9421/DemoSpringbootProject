@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
@@ -17,6 +19,8 @@ import java.util.List;
 @Entity
 @Data
 @Table(name = "students")
+@SQLDelete(sql = "UPDATE students SET deleted = true WHERE student_id=?")
+@SQLRestriction("deleted = false")
 @NoArgsConstructor
 @AllArgsConstructor
 @EntityListeners(AuditingEntityListener.class)
@@ -59,4 +63,6 @@ public class StudentEntity {
                     )
             )
     List<CourseEntity> courses = new ArrayList<>();
+    @Column(nullable = false)
+    private Boolean deleted = false;
 }

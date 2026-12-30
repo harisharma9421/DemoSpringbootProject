@@ -103,7 +103,8 @@ public class StudentServiceImpl implements StudentService {
     public void deleteStudent(Long Id) {
         StudentEntity student = studentRepository.findById(Id).orElseThrow(()->
                 new StudentNotFoundException("Student with id "+Id+" already exists in database"));
-        studentRepository.deleteById(Id);
+        student.setDeleted(true);
+        studentRepository.save(student);
     }
 
     @Override
@@ -229,6 +230,8 @@ public class StudentServiceImpl implements StudentService {
     @Override
     @Transactional
     public void deleteByEmail(String email) {
+        StudentEntity student = studentRepository.findByEmail(email).orElseThrow(()->new StudentNotFoundException("Student not found with Email Id: "+email));
+        student.setDeleted(true);
         studentRepository.deleteByEmail(email);
     }
 
