@@ -2,6 +2,7 @@ package com.springboot.student_management_system.service.StudentServices;
 
 import com.springboot.student_management_system.DTO.AddressDTOs.AddressResponseDTO;
 import com.springboot.student_management_system.DTO.CoursesDTOs.CourseResponseDTO;
+import com.springboot.student_management_system.DTO.ProjectionDTO.DTOProjection;
 import com.springboot.student_management_system.DTO.StudentDTOs.StudentRequestDTO;
 import com.springboot.student_management_system.DTO.StudentDTOs.StudentResponseDTO;
 import com.springboot.student_management_system.Entity.AddressEntity;
@@ -12,11 +13,17 @@ import com.springboot.student_management_system.Exceptions.DuplicateEmailExcepti
 import com.springboot.student_management_system.Exceptions.EmailNotFoundException;
 import com.springboot.student_management_system.Exceptions.ResourceNotFoundException;
 import com.springboot.student_management_system.Exceptions.StudentNotFoundException;
+import com.springboot.student_management_system.Projection.StudentProjection;
 import com.springboot.student_management_system.Repository.CourseRepository;
 import com.springboot.student_management_system.Repository.DepartmentRepository;
 import com.springboot.student_management_system.Repository.StudentRepository;
+import com.springboot.student_management_system.Specification.StudentSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +48,7 @@ public class StudentServiceImpl implements StudentService {
         this.departmentRepository = departmentRepository;
         this.courseRepository = courseRepository;
     }
-
+    @Transactional
     @Override
     public StudentResponseDTO saveStudent(StudentRequestDTO dto) {
         if(studentRepository.existsByEmail(dto.getEmail())){
@@ -60,7 +67,6 @@ public class StudentServiceImpl implements StudentService {
         address.setCountry(dto.getAddress().getCountry());
         address.setStreetName(dto.getAddress().getStreetName());
         StudentEntity student = new StudentEntity();
-        student.setCreatedAt(LocalDateTime.now());
         student.setStudentFirstName(dto.getFirstName());
         student.setStudentLastName(dto.getLastName());
         student.setEmail(dto.getEmail());
@@ -77,7 +83,7 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     public List<StudentResponseDTO> getAllStudent() {
-        return studentRepository.findAll()
+        return studentRepository.findAllDetails()
                 .stream()
                 .map(this::mapToResponseDTO)
                 .collect(Collectors.toList());
@@ -287,12 +293,45 @@ public class StudentServiceImpl implements StudentService {
                 .toList();
     }
 
+    @Override
+    public Page<StudentResponseDTO> getStudentsAccordingToPage(Pageable pageable) {
+        Page<StudentEntity> studentPage = studentRepository.findAll(pageable);
+        return studentPage.map(this::mapToResponseDTO);
+    }
+
+    @Override
+    public List<StudentProjection> getStudentProjection() {
+        return studentRepository.findBy();
+    }
+
+    @Override
+    public List<DTOProjection> getStudentDTOProjection() {
+        return studentRepository.getStudentProjection();
+    }
+
+    @Override
+    public List<StudentResponseDTO> searchStudents(String studentFirstName, String studentLastName, String email, String course, String address) {
+        Specification<StudentEntity> specification = Specification.allOf(
+                StudentSpecification.hasStudentFirstName(studentFirstName),
+                StudentSpecification.hasStudentLastName(studentLastName),
+                StudentSpecification.hasEmail(email),
+                StudentSpecification.hasCourse(course),
+                StudentSpecification.hasAddress(address));
+        List<StudentEntity>students = studentRepository.findAll(specification);
+        return students.stream()
+                .map(this::mapToResponseDTO).toList();
+    }
+
     private StudentResponseDTO mapToResponseDTO(StudentEntity student){
         StudentResponseDTO dto = new StudentResponseDTO();
         dto.setId(student.getStudentId());
         dto.setFirstName(student.getStudentFirstName());
         dto.setLastName(student.getStudentLastName());
+        dto.setCreatedAt(student.getCreatedAt());
+        dto.setUpdatedAt(student.getUpdatedAt());
         dto.setEmail(student.getEmail());
+        dto.setCreatedBy(student.getCreatedBy());
+        dto.setLastModifiedBy(student.getLastModifiedBy());
         dto.setCourse(student.getCourse());
         AddressResponseDTO addressResponseDTO = new AddressResponseDTO();
         addressResponseDTO.setCity(student.getAddress().getCity());

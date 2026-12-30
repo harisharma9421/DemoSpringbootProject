@@ -1,18 +1,17 @@
 package com.springboot.student_management_system.Repository;
 
+import com.springboot.student_management_system.DTO.ProjectionDTO.DTOProjection;
 import com.springboot.student_management_system.DTO.StudentDTOs.StudentResponseDTO;
 import com.springboot.student_management_system.Entity.StudentEntity;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
+import com.springboot.student_management_system.Projection.StudentProjection;
+import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
+public interface StudentRepository extends JpaRepository<StudentEntity, Long>, JpaSpecificationExecutor<StudentEntity> {
     boolean existsByEmail(String email);
 
     @EntityGraph(attributePaths = {"address", "departmentEntity", "courses"})
@@ -48,4 +47,27 @@ public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
             @Param("course") String course
     );
     List<StudentEntity> findByStudentFirstNameContainingIgnoreCase(String keyword);
+    List<StudentProjection>findBy();
+    @Query("""
+            SELECT new com.springboot.student_management_system.DTO.ProjectionDTO.DTOProjection(
+            s.studentFirstName,
+            s.studentLastName,
+            s.email
+            )
+            FROM StudentEntity s
+            """
+    )
+    List<DTOProjection>getStudentProjection();
+//    @Query("""
+//        SELECT DISTINCT s
+//        FROM StudentEntity s
+//        LEFT JOIN FETCH s.courses
+//        LEFT JOIN FETCH s.departmentEntity
+//        LEFT JOIN FETCH s.address
+//        """)
+//    List<StudentEntity> findAllDetails();
+    @EntityGraph(attributePaths = {"address","departmentEntity","courses"})
+    @Query("SELECT s FROM StudentEntity s")
+    List<StudentEntity>findAllDetails();
+
 }

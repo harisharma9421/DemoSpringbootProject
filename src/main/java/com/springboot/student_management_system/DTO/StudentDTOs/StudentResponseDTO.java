@@ -4,6 +4,7 @@ import com.springboot.student_management_system.DTO.AddressDTOs.AddressResponseD
 import com.springboot.student_management_system.DTO.CoursesDTOs.CourseResponseDTO;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -16,4 +17,8 @@ public class StudentResponseDTO {
     private String course;
     private String departmentName;
     private List<CourseResponseDTO> courses;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private String createdBy;
+    private String lastModifiedBy;
 }

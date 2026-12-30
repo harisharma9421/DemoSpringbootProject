@@ -1,11 +1,14 @@
 package com.springboot.student_management_system.controller.StudentController;
 
+import com.springboot.student_management_system.DTO.ProjectionDTO.DTOProjection;
 import com.springboot.student_management_system.DTO.StudentDTOs.StudentRequestDTO;
 import com.springboot.student_management_system.DTO.StudentDTOs.StudentResponseDTO;
 import com.springboot.student_management_system.Payload.APIResponse;
+import com.springboot.student_management_system.Projection.StudentProjection;
 import com.springboot.student_management_system.service.StudentServices.StudentService;
 import jakarta.validation.Valid;
-import org.springframework.cglib.core.Local;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -206,6 +209,60 @@ public class StudentController {
                 true,
                 HttpStatus.OK.value(),
                 "Students sorted with name and surname successfully fetched",
+                students
+        ));
+    }
+
+    @GetMapping("/getStudentsByPages")
+    public ResponseEntity<APIResponse<Page<StudentResponseDTO>>>getStudentsByPages(Pageable pageable){
+        Page<StudentResponseDTO> studentsPage = studentService.getStudentsAccordingToPage(pageable);
+        return ResponseEntity.ok(new APIResponse<>(
+                LocalDateTime.now(),
+                true,
+                HttpStatus.OK.value(),
+                "Students fetched with page number: "+pageable.getPageNumber()+" and size: "+pageable.getPageSize()+".",
+                studentsPage
+        ));
+    }
+
+    @GetMapping("/studentsProjection")
+    public ResponseEntity<APIResponse<List<StudentProjection>>>getStudentProjection(){
+        List<StudentProjection> studentProjections = studentService.getStudentProjection();
+        return ResponseEntity.ok(new APIResponse<>(
+                LocalDateTime.now(),
+                true,
+                HttpStatus.OK.value(),
+                "Students with the projection fetched successfully!!",
+                studentProjections
+        ));
+    }
+
+    @GetMapping("/studentsDTOProjection")
+    public ResponseEntity<APIResponse<List<DTOProjection>>>getStudentDTOProjection(){
+        List<DTOProjection> studentDTOProjection = studentService.getStudentDTOProjection();
+        return ResponseEntity.ok(new APIResponse<>(
+                LocalDateTime.now(),
+                true,
+                HttpStatus.OK.value(),
+                "Student feteched successfully with DTO Projection",
+                studentDTOProjection
+        ));
+    }
+
+    @GetMapping("/searchStudents/specifications")
+    public ResponseEntity<APIResponse<List<StudentResponseDTO>>>searchStudents(
+            @RequestParam(required = false)String studentFirstName,
+            @RequestParam(required = false)String studentLastName,
+            @RequestParam(required = false)String email,
+            @RequestParam(required = false)String course,
+            @RequestParam(required = false)String address
+            ){
+        List<StudentResponseDTO>students = studentService.searchStudents(studentFirstName, studentLastName,email,course,address);
+        return ResponseEntity.ok(new APIResponse<>(
+                LocalDateTime.now(),
+                true,
+                HttpStatus.OK.value(),
+                "Student fetched with proper filters",
                 students
         ));
     }
