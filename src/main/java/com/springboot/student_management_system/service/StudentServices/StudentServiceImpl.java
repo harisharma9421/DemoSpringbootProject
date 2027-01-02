@@ -18,7 +18,9 @@ import com.springboot.student_management_system.Repository.CourseRepository;
 import com.springboot.student_management_system.Repository.DepartmentRepository;
 import com.springboot.student_management_system.Repository.StudentRepository;
 import com.springboot.student_management_system.Specification.StudentSpecification;
+import jakarta.persistence.OptimisticLockException;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.dialect.lock.OptimisticEntityLockException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -28,10 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -108,21 +107,38 @@ public class StudentServiceImpl implements StudentService {
     }
 
     @Override
-    public StudentResponseDTO updateStudent(Long Id, StudentRequestDTO dto) {
-        StudentEntity existingStudent = studentRepository.findById(Id).orElseThrow(()->
-                new StudentNotFoundException("Student with id "+Id+" already exists in Database"));
-
-        if(studentRepository.existsByEmail(dto.getEmail()) && !existingStudent.getEmail().equals(dto.getEmail())){
-            throw new DuplicateEmailException();
+    @Transactional
+    public StudentResponseDTO updateStudent(Long id, StudentRequestDTO dto) {
+        if (id == null) {
+            throw new IllegalArgumentException("Id cannot be null");
         }
-        if (existingStudent != null) {
-            existingStudent.setStudentFirstName(dto.getFirstName());
-            existingStudent.setStudentLastName(dto.getLastName());
-            existingStudent.setEmail(dto.getEmail());
-            existingStudent.setCourse(dto.getCourse());
+
+        StudentEntity existingStudent = studentRepository.findById(id)
+                .orElseThrow(() -> new StudentNotFoundException("Student not found with id " + id));
+
+        if(existingStudent.getVersion().equals(dto.getVersion())){
+            throw new OptimisticLockException("Student was already updated by another user");
+        }
+
+        if (dto.getEmail() != null
+                && !Objects.equals(existingStudent.getEmail(), dto.getEmail())
+                && studentRepository.existsByEmail(dto.getEmail())) {
+            throw new DuplicateEmailException("Email is already in use: " + dto.getEmail());
+        }
+
+        existingStudent.setStudentFirstName(dto.getFirstName());
+        existingStudent.setStudentLastName(dto.getLastName());
+        existingStudent.setEmail(dto.getEmail());
+        existingStudent.setCourse(dto.getCourse());
+
+        if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
+            // Encode password here if using Spring Security (e.g., passwordEncoder.encode(dto.getPassword()))
             existingStudent.setPassword(dto.getPassword());
+        }
+
+        if (dto.getAddress() != null) {
             AddressEntity address = existingStudent.getAddress();
-            if(address == null){
+            if (address == null) {
                 address = new AddressEntity();
             }
             address.setCity(dto.getAddress().getCity());
@@ -133,18 +149,22 @@ public class StudentServiceImpl implements StudentService {
             address.setCountry(dto.getAddress().getCountry());
             address.setStreetName(dto.getAddress().getStreetName());
             existingStudent.setAddress(address);
-            DepartmentEntity department = departmentRepository.findById(dto.getDepartmentId()).orElseThrow(
-                    ()->new ResourceNotFoundException("Department not found with ID "+dto.getDepartmentId())
-            );
-            existingStudent.setDepartmentEntity(department);
-            if (dto.getCourseId() != null) {
-                existingStudent.setCourses(getCoursesByIds(dto.getCourseId()));
-            }
-            StudentEntity updatedStudent = studentRepository.save(existingStudent);
-            return mapToResponseDTO(updatedStudent);
         }
-        return null;
+
+        if (dto.getDepartmentId() != null) {
+            DepartmentEntity department = departmentRepository.findById(dto.getDepartmentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Department not found with ID " + dto.getDepartmentId()));
+            existingStudent.setDepartmentEntity(department);
+        }
+
+        if (dto.getCourseId() != null) {
+            existingStudent.setCourses(getCoursesByIds(dto.getCourseId()));
+        }
+
+        StudentEntity updatedStudent = studentRepository.save(existingStudent);
+        return mapToResponseDTO(updatedStudent);
     }
+
 
     @Override
     public StudentResponseDTO patchStudent(Long Id, StudentRequestDTO dto) {
@@ -347,6 +367,7 @@ public class StudentServiceImpl implements StudentService {
         dto.setCourses(student.getCourses().stream()
                 .map(this::mapToCourseResponseDTO)
                 .toList());
+        dto.setVersion(student.getVersion());
         return dto;
     }
 

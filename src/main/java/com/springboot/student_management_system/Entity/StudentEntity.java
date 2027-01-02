@@ -65,4 +65,6 @@ public class StudentEntity {
     List<CourseEntity> courses = new ArrayList<>();
     @Column(nullable = false)
     private Boolean deleted = false;
+    @Version
+    private Long version;
 }

@@ -35,4 +35,5 @@ public class StudentRequestDTO {
     @NotNull(message = "Department Id is mandatory!")
     private Long DepartmentId;
     private List<@NotNull(message = "Course Id cannot be null") Long> courseId;
+    private Long version;
 }

@@ -21,4 +21,5 @@ public class StudentResponseDTO {
     private LocalDateTime updatedAt;
     private String createdBy;
     private String lastModifiedBy;
+    private Long version;
 }

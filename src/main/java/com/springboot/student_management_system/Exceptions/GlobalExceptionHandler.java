@@ -2,6 +2,7 @@ package com.springboot.student_management_system.Exceptions;
 
 import com.springboot.student_management_system.Payload.APIResponse;
 import com.springboot.student_management_system.Payload.ErrorResponse;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -92,5 +93,15 @@ public class GlobalExceptionHandler {
                 exception
         );
         return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
+    }
+    public ResponseEntity<APIResponse<Object>>handleOptimisticLockException(OptimisticLockException exception, HttpServletRequest request){
+        APIResponse<Object>errorResponse = new APIResponse<>(
+                LocalDateTime.now(),
+                false,
+                HttpStatus.CONTINUE.value(),
+                "Student was already updated by another user",
+                exception
+        );
+        return new ResponseEntity<>(errorResponse,HttpStatus.CONFLICT);
     }
 }
